@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>ELS Pattern Maker</title>
+<meta name="claude:search" content="A pattern editor for police and emergency vehicle light bars. Draw flash patterns on a step grid, preview them on a top-down vehicle with glowing red and blue lights, and place your own lights anywhere on the vehicle. Includes demo patterns, speed and fade settings, and import and export. Dark theme, made for phones. Similar to ELS lightbar tools for driving games.">
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--pn:#141a29;--ln:#263049;--tx:#e8ecf6;--mu:#8f99b2;--ac:#ffb020}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
+h1{flex:1;margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+h1 b{color:var(--ac)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:none;height:40vh;height:40dvh;margin:0 14px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:14px;background:radial-gradient(#0e1322,#05070c);border:1px solid var(--ln)}
+#panel{flex:1;overflow:auto;padding:12px 14px 18px}
+nav{display:flex;background:var(--pn);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:14px 0;font-size:14px}
+nav button.on{color:var(--ac);font-weight:600;box-shadow:inset 0 2px var(--ac)}
+button,input{font:inherit;color:inherit}
+.b{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:0 14px;min-height:44px}
+.b.p{background:var(--ac);border-color:var(--ac);color:#1a1200;font-weight:600}
+.b:disabled{opacity:.4}
+.tx{flex:1;min-width:0;background:#0e1320;border:1px solid var(--ln);border-radius:10px;padding:0 12px;min-height:44px}
+.r{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.r label{flex:0 0 84px;color:var(--mu);font-size:13px}
+.r output{flex:0 0 54px;text-align:right;color:var(--mu);font-size:13px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--ac);height:32px}
+input[type=color]{width:44px;height:44px;border:0;background:none;padding:0}
+.h{color:var(--tx);font-weight:600;margin:18px 0 4px}
+.note{color:var(--mu);font-size:13px;margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:0 14px;min-height:40px}
+.chip.on{border-color:var(--ac)}
+.chip i,.rh i{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.li{display:flex;gap:8px;margin:6px 0}
+.li .b:first-child{flex:1;text-align:left}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:6px 12px 12px;margin-top:12px}
+.sw{display:flex;gap:10px;margin:4px 0 8px}
+.s{width:36px;height:36px;border-radius:50%;border:2px solid var(--ln);padding:0}
+.s.on{border-color:var(--ac)}
+#grid{display:grid;gap:4px;overflow-x:auto;padding-bottom:8px;margin-top:10px}
+.rh{position:sticky;left:0;background:var(--bg);display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;overflow:hidden;z-index:1}
+.ch{text-align:center;font-size:11px;color:var(--mu);padding:4px 0;border-radius:6px}
+.ch.now{background:var(--ac);color:#1a1200}
+.c{height:36px;border:0;border-radius:7px;background:#1a2236}
+.c.on{background:var(--g);box-shadow:0 0 10px var(--k)}
+#zr{position:absolute;top:8px;right:8px;min-height:34px;padding:0 10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ac);color:#1a1200;padding:8px 16px;border-radius:20px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(min-width:820px){main{flex-direction:row}#stage{flex:1.2;height:auto;margin:0 0 14px 14px}#panel{flex:1;max-width:560px}}
+</style></head>
+<body>
+<header><h1>ELS <b>Pattern</b> Maker</h1><button class="b" id="un" disabled>Undo</button><button class="b" id="pp">Pause</button></header>
+<main><section id="stage"><canvas id="cv"></canvas><button class="b" id="zr" hidden>Reset zoom</button></section><section id="panel"></section></main>
+<nav><button data-t="lib">Patterns</button><button data-t="edit">Edit</button><button data-t="map">Map</button><button data-t="set">Settings</button></nav>
+<input type="file" id="file" accept=".json,application/json" hidden><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),LS='els-maker-v1',COL=/^#[0-9a-f]{6}$/i;
+const cl=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+function defLights(){const L=[];let i=1;const a=(n,x,y,c,w=7,h=5)=>L.push({i:i++,n,x,y,w,h,c:[{c,w:1}]});
+ [32.5,39.5,46.5].forEach((x,k)=>a('Bar L'+(k+1),x,62,'#ff2030'));
+ [53.5,60.5,67.5].forEach((x,k)=>a('Bar R'+(k+1),x,62,'#2060ff'));
+ a('Grille L',38,14,'#ff2030',8,3);a('Grille R',62,14,'#2060ff',8,3);
+ a('Rear L',40,106,'#ff2030',8,3);a('Rear R',60,106,'#2060ff',8,3);
+ a('Mirror L',21,40,'#ff2030',3,5);a('Mirror R',79,40,'#2060ff',3,5);return L}
+const D={
+ 'Alternate':(A,B)=>({ms:250,s:[A,B]}),
+ 'Double flash':(A,B)=>({ms:70,s:[A,[],A,[],B,[],B,[]]}),
+ 'Triple flash':(A,B)=>({ms:60,s:[A,[],A,[],A,[],B,[],B,[],B,[]]}),
+ 'Chase':(A,B,X,O)=>({ms:90,s:[...O.map(i=>[i]),...O.slice(1,-1).reverse().map(i=>[i])]}),
+ 'All flash':(A,B,X)=>({ms:140,s:[X,[]]}),
+ 'Half flash':(A,B,X)=>({ms:150,s:[X,A]})};
+const S={lights:defLights(),saved:[],set:{speed:1,fin:40,fout:120,glow:1,names:false},cur:null};
+let tab='lib',sel=null,play=true,step=0,acc=0,hi=-1,drag=null,last=performance.now(),W=1,H=1,dpr=1,tt;const I={},C={};
+const cv=$('#cv'),cx=cv.getContext('2d'),P=$('#panel'),byId=i=>S.lights.find(l=>l.i===i);
+function mk(k){const L=S.lights,A=L.filter(l=>l.x<50).map(l=>l.i),B=L.filter(l=>l.x>=50).map(l=>l.i),X=L.map(l=>l.i),O=[...L].sort((a,b)=>a.x-b.x).map(l=>l.i),d=D[k](A,B,X,O);return{n:k,ms:d.ms,s:d.s.map(a=>a.slice())}}
+S.cur=mk('Double flash');
+const rs=()=>{step=0;acc=0};
+let multi=false,grp=new Set(),HS=[],bt=0;const NOSNAP=['brush','sell','exp','imp','rset','mm','sall','sclr'];
+const ub=()=>{$('#un').disabled=!HS.length};
+function snap(){const t=JSON.stringify({l:S.lights,c:S.cur,v:S.saved});if(HS[HS.length-1]!==t){HS.push(t);if(HS.length>60)HS.shift()}ub()}
+function burst(){if(!bt)snap();clearTimeout(bt);bt=setTimeout(()=>{bt=0},800)}
+function undo(){const now=JSON.stringify({l:S.lights,c:S.cur,v:S.saved});let t;while(HS.length&&(t=HS.pop())===now);ub();
+ if(!t||t===now){toast('Nothing to undo');return}
+ const d=JSON.parse(t);S.lights=d.l;S.cur=d.c;S.saved=d.v;grp=new Set([...grp].filter(i=>byId(i)));if(!grp.has(sel))sel=[...grp][0]||null;rs();save();R();toast('Undone')}
+let brush='';const BR=['#ff2030','#2060ff','#ffffff','#ffb020','#20d060'];
+const ent=(st,id)=>st.findIndex(e=>(Array.isArray(e)?e[0]:e)===id);
+function cellInfo(l,st){const k=ent(st,l.i);if(k<0)return{on:0,style:`--k:${l.c[0].c};--g:${grad(l)}`};const e=st[k],m=Array.isArray(e)&&e.length>1?{c:e.slice(1).map(c=>({c,w:1}))}:l;return{on:1,style:`--k:${m.c[0].c};--g:${grad(m)}`}}
+const brushUI=()=>`<p class=note>Pick a color, then tap squares. Add more colors to one square to split that light.</p><div class=sw style="flex-wrap:wrap;align-items:center"><button class="s${brush===''?' on':''}" data-a=brush data-v="" style="background:linear-gradient(135deg,#ff2030 50%,#2060ff 50%)" aria-label="Light's own colors"></button>${BR.map(c=>`<button class="s${brush==c?' on':''}" data-a=brush data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type=color data-bc value="${COL.test(brush)?brush:'#ff00ff'}" aria-label="Custom color"><button class="s${brush=='x'?' on':''}" data-a=brush data-v=x style="background:var(--pn)" aria-label="Erase">✕</button></div>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1600)}
+function save(){try{localStorage.setItem(LS,JSON.stringify({lights:S.lights,patterns:S.saved,current:S.cur,settings:S.set}))}catch{}}
+const cleanC=c=>{const a=(Array.isArray(c)?c:[c]).slice(0,8).map(q=>q&&typeof q=='object'?{c:q.c,w:cl(+q.w,1,9,1)}:{c:q,w:1}).filter(q=>COL.test(q.c));return a.length?a:[{c:'#ff2030',w:1}]};
+const grad=l=>{if(l.c.length<2)return l.c[0].c;const t=l.c.reduce((a,q)=>a+q.w,0);let p=0;return 'linear-gradient(90deg,'+l.c.map(q=>{const a=p/t*100;p+=q.w;return q.c+' '+a+'% '+p/t*100+'%'}).join(',')+')'};
+const cleanL=l=>({i:Math.round(cl(+l.i,1,9999,0)),n:String(l.n||'Light').slice(0,24),x:cl(+l.x,0,100,50),y:cl(+l.y,0,125,60),w:cl(+l.w,2,30,7),h:cl(+l.h,1,30,5),c:cleanC(l.c)});
+const cleanE=e=>Array.isArray(e)?[Number(e[0]),...e.slice(1,9).filter(c=>COL.test(c)).map(c=>c.toLowerCase())]:Number(e);
+const cleanP=p=>({n:String(p.n||'Pattern').slice(0,40),ms:cl(+p.ms,20,2000,250),s:(Array.isArray(p.s)&&p.s.length?p.s:[[],[]]).slice(0,64).map(a=>(Array.isArray(a)?a:[]).map(cleanE).filter(e=>Number.isFinite(Array.isArray(e)?e[0]:e)))});
+function apply(d){
+ if(Array.isArray(d.lights)&&d.lights.length){const L=d.lights.slice(0,40).map(cleanL).filter((l,k,a)=>l.i&&a.findIndex(m=>m.i===l.i)===k);if(L.length)S.lights=L}
+ if(Array.isArray(d.patterns))for(const p of d.patterns.slice(0,100).map(cleanP)){const k=S.saved.findIndex(q=>q.n===p.n);k<0?S.saved.push(p):S.saved[k]=p}
+ if(d.current)S.cur=cleanP(d.current);
+ if(d.settings){const s=d.settings;S.set={speed:cl(+s.speed,.25,3,1),fin:cl(+s.fin,0,300,40),fout:cl(+s.fout,0,500,120),glow:cl(+s.glow,.5,2,1),names:!!s.names}}}
+try{const d=JSON.parse(localStorage.getItem(LS));if(d)apply(d)}catch{}
+
+const COLS=['#ff2030','#2060ff','#ffffff'],A5=[[50,62],[50,54],[50,70],[50,46],[50,78]];
+const TQ={
+ bar:['Light bar',A5,[[-17.5,0,7,5,0,'L1'],[-10.5,0,7,5,0,'L2'],[-3.5,0,7,5,0,'L3'],[3.5,0,7,5,1,'R1'],[10.5,0,7,5,1,'R2'],[17.5,0,7,5,1,'R3']]],
+ mini:['Mini bar',A5,[[-10.5,0,7,5,0,'L1'],[-3.5,0,7,5,0,'L2'],[3.5,0,7,5,1,'R1'],[10.5,0,7,5,1,'R2']]],
+ grille:['Grille pair',[[50,14],[50,20],[50,26]],[[-12,0,8,3,0,'L'],[12,0,8,3,1,'R']]],
+ dash:['Dash pair',[[50,40],[50,44]],[[-11,0,9,3,0,'L'],[11,0,9,3,1,'R']]],
+ rear:['Rear deck',[[50,106],[50,100],[50,94]],[[-10,0,8,3,0,'L'],[10,0,8,3,1,'R']]],
+ side:['Side windows',[[50,56],[50,66],[50,76]],[[-26,0,3,8,0,'L'],[26,0,3,8,1,'R']]],
+ corner:['Corner strobes',[[50,62]],[[-22,-46,4,4,0,'FL'],[22,-46,4,4,1,'FR'],[-22,46,4,4,0,'RL'],[22,46,4,4,1,'RR']]]};
+function quick(key){const[lab,anch,sp]=TQ[key];if(S.lights.length+sp.length>40){toast('Maximum is 40 lights');return}
+ const free=(ax,ay)=>sp.every(([dx,dy,w,h])=>S.lights.every(l=>Math.abs(l.x-(ax+dx))>(l.w+w)/2||Math.abs(l.y-(ay+dy))>(l.h+h)/2)),
+ [ax,ay]=anch.find(a=>free(...a))||anch[0],
+ g=1+Math.max(0,...S.lights.map(l=>{const m=l.n.match(new RegExp('^'+lab+' (\\d+) '));return m?+m[1]:0}));
+ let i=Math.max(0,...S.lights.map(l=>l.i));
+ const ids=[];sp.forEach(([dx,dy,w,h,c,sf])=>{i++;ids.push(i);S.lights.push({i,n:`${lab} ${g} ${sf}`,x:ax+dx,y:ay+dy,w,h,c:[{c:COLS[c],w:1}]})});grp=new Set(ids);sel=ids[0];
+ toast('Added '+lab)}
+const sl=(k,lab,min,max,st,u)=>`<div class=r><label>${lab}</label><input type=range data-k=${k} data-u="${u}" min=${min} max=${max} step=${st} value=${S.set[k]}><output id=o_${k}>${S.set[k]}${u}</output></div>`;
+const T={
+lib:()=>`<div class=r><input class=tx id=pn value="${esc(S.cur.n)}" maxlength=40 aria-label="Pattern name"><button class="b p" data-a=save>Save</button></div>
+<p class=h>Demo patterns</p><p class=note>Tap one to watch it run, then change it in Edit.</p>
+<div class=chips>${Object.keys(D).map(k=>`<button class=chip data-a=demo data-v="${k}">${k}</button>`).join('')}</div>
+<p class=h>My patterns</p>${S.saved.length?S.saved.map((p,k)=>`<div class=li><button class=b data-a=load data-v=${k}>${esc(p.n)}</button><button class=b data-a=del data-v=${k} aria-label="Delete pattern">✕</button></div>`).join(''):'<p class=note>Nothing saved yet. Saved patterns stay on this device.</p>'}
+<p class=h>Share</p><div class=r><button class=b data-a=exp>Export</button><button class=b data-a=imp>Import</button><button class=b data-a=new>New blank</button></div>`,
+edit:()=>{const p=S.cur,n=p.s.length;return `<div class=r><label>Step time</label><input type=range data-p=ms min=30 max=1000 step=10 value=${p.ms}><output id=o_ms>${p.ms}ms</output></div>
+<div class=r><button class=b data-a=add>+ Step</button><button class=b data-a=rm>− Step</button><button class=b data-a=dup>Copy last</button><button class=b data-a=clr>Clear</button></div>
+<p class=note>Tap a square to turn that light on during that step.</p>${brushUI()}
+<div id=grid style="grid-template-columns:96px repeat(${n},38px)"><div class=rh></div>${p.s.map((_,s)=>`<div class=ch data-s=${s}>${s+1}</div>`).join('')}${S.lights.map(l=>`<div class=rh><i style="background:${grad(l)}"></i>${esc(l.n)}</div>`+p.s.map((st,s)=>`<button class="c${cellInfo(l,st).on?' on':''}" style="${cellInfo(l,st).style}" data-a=cell data-l=${l.i} data-s=${s} aria-label="${esc(l.n)} step ${s+1}"></button>`).join('')).join('')}</div>`},
+map:()=>{const l=grp.size<2?byId(sel):null;return `<div class=r><button class="b p" data-a=addl>+ Add light</button><button class=b data-a=resetmap>Reset map</button></div>
+<p class=note>Add a light, then drag it anywhere on the vehicle: side window, roof, bumper. Pick a light below to edit it.</p>
+<p class=h>Quick add</p><p class=note>Ready-made sets you can drag and recolor afterward.</p><div class=chips>${Object.keys(TQ).map(k=>`<button class=chip data-a=tpl data-v=${k}>+ ${TQ[k][0]}</button>`).join('')}</div>
+<p class=h>Your lights</p><div class=r><button class="b${multi?' p':''}" data-a=mm>Select multiple</button><button class=b data-a=sall>Select all</button><button class=b data-a=sclr>Clear</button></div>${multi?'<p class=note>Tap lights on the vehicle or below to add or remove them. Drag any selected light to move them all.</p>':''}<div class=chips>${S.lights.map(x=>`<button class="chip${grp.has(x.i)?' on':''}" data-a=sell data-v=${x.i}><i style="background:${grad(x)}"></i>${esc(x.n||'Light')}</button>`).join('')}</div>
+${l?`<div class=card><div class=r><input class=tx data-lk=n value="${esc(l.n)}" maxlength=24 aria-label="Light name"></div>
+<p class=note>Colors fill the light from left to right. Size sets how much room each color gets.</p>
+${l.c.map((q,k)=>`<div class=r><input type=color data-sc=${k} data-sk=c value="${q.c}" aria-label="Color ${k+1}"><label style="flex:0 0 auto">Size</label><input type=range data-sc=${k} data-sk=w min=1 max=6 step=1 value=${q.w}>${l.c.length>1?`<button class=b data-a=delc data-v=${k} aria-label="Remove color">✕</button>`:''}</div>`).join('')}
+<p class=note>Add a color</p>
+<div class=sw>${['#ff2030','#2060ff','#ffffff','#ffb020','#20d060'].map(c=>`<button class=s data-a=addc data-v="${c}" style="background:${c}" aria-label="Add ${c}"></button>`).join('')}</div>
+<div class=r><label>Width</label><input type=range data-lk=w min=2 max=30 step=.5 value=${l.w}></div>
+<div class=r><label>Height</label><input type=range data-lk=h min=1 max=30 step=.5 value=${l.h}></div>
+<button class=b data-a=dell>Delete light</button></div>`:(grp.size>1?`<p class=note>${grp.size} lights selected. Drag any one of them to move them all.</p>`:'<p class=note>Select a light to rename, recolor or resize it.</p>')}`},
+set:()=>sl('speed','Speed',.25,3,.05,'×')+sl('fin','Fade in',0,300,10,'ms')+sl('fout','Fade out',0,500,10,'ms')+sl('glow','Glow',.5,2,.1,'×')+
+`<div class=r><label>Labels</label><label style="flex:1;color:var(--tx);font-size:15px"><input type=checkbox data-k=names ${S.set.names?'checked':''}> Show light names</label></div>
+<div class=r><button class=b data-a=rset>Reset settings</button></div><p class=note>Everything is stored on this device and works offline.</p>`};
+function R(){P.innerHTML=T[tab]();hi=-1}
+function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));cv.style.touchAction='none';R()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+P.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.k){S.set[d.k]=t.type=='checkbox'?t.checked:+t.value;const o=$('#o_'+d.k);if(o)o.textContent=t.value+d.u}
+ else if(d.p){burst();S.cur.ms=+t.value;$('#o_ms').textContent=t.value+'ms'}
+ else if(t.id=='pn'){burst();S.cur.n=t.value}
+ else if('bc' in d){brush=t.value.toLowerCase();P.querySelectorAll('.s.on').forEach(x=>x.classList.remove('on'))}
+ else if(d.lk||d.sc!==undefined){const l=byId(sel);if(!l)return;burst();if(d.sc!==undefined){const q=l.c[+d.sc];if(!q)return;q[d.sk]=d.sk=='c'?t.value:+t.value}else l[d.lk]=d.lk=='n'?t.value:+t.value;const c=P.querySelector('.chip.on');if(c)c.innerHTML=`<i style="background:${grad(l)}"></i>${esc(l.n||'Light')}`}
+ else return;save()});
+P.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,p=S.cur;if(!NOSNAP.includes(a))snap();
+ switch(a){
+  case'brush':brush=v;P.querySelectorAll('.s').forEach(x=>x.classList.toggle('on',x.dataset.a=='brush'&&x.dataset.v==v));return;
+  case'cell':{const l=byId(+b.dataset.l),st=p.s[+b.dataset.s],k=ent(st,l.i);
+   if(brush==='')k<0?st.push(l.i):st.splice(k,1);
+   else if(brush=='x'){if(k>=0)st.splice(k,1)}
+   else if(k<0)st.push([l.i,brush]);
+   else{let e=st[k];if(!Array.isArray(e)||e.length<2)e=st[k]=[l.i,l.c[0].c];const j=e.indexOf(brush,1);if(j>0)e.splice(j,1);else if(e.length<9)e.push(brush);if(e.length<2)st.splice(k,1)}
+   const ci=cellInfo(l,st);b.className='c'+(ci.on?' on':'');b.setAttribute('style',ci.style);save();return}
+  case'demo':S.cur=mk(v);rs();toast(v);break;
+  case'save':{const n=($('#pn').value.trim()||'Untitled').slice(0,40);p.n=n;const c=JSON.parse(JSON.stringify(p)),k=S.saved.findIndex(q=>q.n===n);k<0?S.saved.push(c):S.saved[k]=c;toast('Saved '+n);break}
+  case'load':S.cur=JSON.parse(JSON.stringify(S.saved[v]));rs();break;
+  case'del':if(!armed(b,'Sure?'))return;S.saved.splice(v,1);break;
+  case'new':S.cur={n:'New pattern',ms:250,s:[[],[]]};rs();break;
+  case'exp':exp();return;
+  case'imp':$('#file').click();return;
+  case'add':if(p.s.length<64)p.s.push([]);break;
+  case'rm':if(p.s.length>1)p.s.pop();break;
+  case'dup':if(p.s.length<64)p.s.push(p.s[p.s.length-1].map(e=>Array.isArray(e)?e.slice():e));break;
+  case'clr':p.s=p.s.map(()=>[]);break;
+  case'addl':{if(S.lights.length>=40)return;const i=Math.max(0,...S.lights.map(l=>l.i))+1;S.lights.push({i,n:'Light '+i,x:50,y:62,w:6,h:4,c:[{c:'#ffffff',w:1}]});sel=i;grp=new Set([i]);break}
+  case'tpl':quick(v);break;
+  case'sell':if(multi){const n=+v;grp.has(n)?grp.delete(n):grp.add(n);sel=grp.has(n)?n:[...grp].pop()||null}else{sel=+v;grp=new Set([sel])}break;
+  case'mm':multi=!multi;break;
+  case'sall':grp=new Set(S.lights.map(l=>l.i));sel=S.lights.length?(grp.has(sel)?sel:S.lights[0].i):null;break;
+  case'sclr':grp=new Set();sel=null;break;
+  case'addc':{const l=byId(sel);if(l&&l.c.length<8)l.c.push({c:v,w:1});break}
+  case'delc':{const l=byId(sel);if(l&&l.c.length>1)l.c.splice(+v,1);break}
+  case'dell':{S.lights=S.lights.filter(l=>l.i!==sel);[S.cur,...S.saved].forEach(q=>q.s=q.s.map(st=>st.filter(e=>(Array.isArray(e)?e[0]:e)!==sel)));sel=null;grp=new Set();break}
+  case'resetmap':if(!armed(b,'Tap again to reset'))return;S.lights=defLights();sel=null;grp=new Set();break;
+  case'rset':S.set={speed:1,fin:40,fout:120,glow:1,names:false};break}
+ save();R()});
+
+async function exp(){const j=JSON.stringify({app:'els-maker',v:1,lights:S.lights,patterns:S.saved,current:S.cur,settings:S.set},null,1);let dl=null;try{dl=window.claude?await claude.use('downloads'):null}catch{}
+ if(!dl){toast('Saving files is not available here');return}
+ try{await dl.save({filename:'els-patterns.json',data:j});toast('Exported')}catch(e){if(!e||e.code!=='declined')toast('Could not export')}}
+const armed=(b,t)=>{if(b.dataset.arm)return true;b.dataset.arm=1;const o=b.textContent;b.textContent=t;setTimeout(()=>{b.textContent=o;delete b.dataset.arm},3000);return false};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='els-maker')throw 0;snap();apply(d);grp=new Set();sel=null;rs();save();R();toast('Imported')}catch{toast('Not a valid pattern file')}};
+$('#un').onclick=undo;
+$('#pp').onclick=()=>{play=!play;$('#pp').textContent=play?'Pause':'Play'};
+
+let Z=1,VX=0,VY=0,pin=null,pan=0;const ptr=new Map(),zr=$('#zr');
+const clampV=()=>{VX=cl(VX,W*(1-Z),0,0);VY=cl(VY,H*(1-Z),0,0);zr.hidden=Z<1.02};
+zr.onclick=()=>{Z=1;VX=VY=0;clampV()};
+const vp=e=>{const r=cv.getBoundingClientRect(),s=Math.min(r.width/100,r.height/125),x=(e.clientX-r.left-VX)/Z,y=(e.clientY-r.top-VY)/Z;return[(x-(r.width-100*s)/2)/s,(y-(r.height-125*s)/2)/s]};
+cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
+ if(ptr.size>1){if(drag){drag=null;save()}pan=0;const[a,b]=[...ptr.values()],r=cv.getBoundingClientRect(),mx=(a[0]+b[0])/2-r.left,my=(a[1]+b[1])/2-r.top;pin={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:Z,ax:(mx-VX)/Z,ay:(my-VY)/Z};return}
+ pan=1;if(tab!='map')return;const[x,y]=vp(e);let best=null,bd=1e9;
+ for(const l of S.lights)if(Math.abs(x-l.x)<=l.w/2+3&&Math.abs(y-l.y)<=l.h/2+3){const d=Math.hypot(x-l.x,y-l.y);if(d<bd){bd=d;best=l}}
+ if(best){const was=grp.has(best.i);
+  if(multi){grp.add(best.i);sel=best.i}else if(!was||grp.size<2){grp=new Set([best.i]);sel=best.i}else sel=best.i;
+  drag={x,y,o:[...grp].map(byId).filter(Boolean).map(l=>[l,l.x,l.y]),moved:0,tap:multi&&was?best.i:0};pan=0}
+ else if(!multi){sel=null;grp=new Set()}
+ R()});
+cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];o[0]=e.clientX;o[1]=e.clientY;
+ if(pin&&ptr.size>1){const[a,b]=[...ptr.values()],r=cv.getBoundingClientRect(),mx=(a[0]+b[0])/2-r.left,my=(a[1]+b[1])/2-r.top;Z=cl(pin.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pin.d,1,6,1);VX=mx-pin.ax*Z;VY=my-pin.ay*Z;clampV();return}
+ if(drag){const[x,y]=vp(e);let dx=x-drag.x,dy=y-drag.y;
+  if(!drag.moved){if(Math.hypot(dx,dy)<.8)return;snap();drag.moved=1}
+  for(const[,a,b]of drag.o){dx=Math.max(-a,Math.min(100-a,dx));dy=Math.max(-b,Math.min(125-b,dy))}
+  for(const[l,a,b]of drag.o){l.x=a+dx;l.y=b+dy}}
+ else if(pan&&Z>1){VX+=dx;VY+=dy;clampV()}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pin=null;
+ if(drag){if(drag.moved)save();else if(drag.tap){grp.delete(drag.tap);if(sel===drag.tap)sel=[...grp].pop()||null;R()}drag=null}pan=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,ax=(mx-VX)/Z,ay=(my-VY)/Z;Z=cl(Z*(e.deltaY<0?1.15:1/1.15),1,6,1);VX=mx-ax*Z;VY=my-ay*Z;clampV()},{passive:false});
+new ResizeObserver(()=>{dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);clampV()}).observe(cv);
+
+function poly(a){cx.beginPath();a.forEach(([x,y],k)=>k?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.fill()}
+function draw(){
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ cx.fillStyle='#8f99b2';cx.font='12px system-ui';cx.textAlign='left';cx.fillText(S.cur.n+(play?'':' (paused)'),12,20);
+ const s=Math.min(W/100,H/125);cx.translate(VX,VY);cx.scale(Z,Z);cx.translate((W-100*s)/2,(H-125*s)/2);cx.scale(s,s);
+ cx.fillStyle='#0f131d';[[20,22],[75,22],[20,88],[75,88]].forEach(([x,y])=>{cx.beginPath();cx.roundRect(x,y,5,15,1.5);cx.fill()});
+ cx.fillStyle='#161c2b';cx.strokeStyle='#2b3550';cx.lineWidth=.6;cx.beginPath();cx.roundRect(25,6,50,113,14);cx.fill();cx.stroke();
+ cx.fillStyle='#0a0e17';poly([[31,34],[69,34],[73,48],[27,48]]);poly([[27,76],[73,76],[69,90],[31,90]]);
+ cx.fillStyle='#1d2539';cx.fillRect(27,48,46,28);
+ const gl=S.set.glow;
+ for(const l of S.lights){const v=I[l.i]||0,cc=v>.02&&C[l.i]||l.c,t=cc.reduce((a,q)=>a+q.w,0);let x0=l.x-l.w/2;
+  const sg=cc.map(q=>{const sw=l.w*q.w/t,o={x:x0,sw,c:rgb(q.c)};x0+=sw;return o});
+  if(v>.02){cx.globalCompositeOperation='lighter';
+   for(const s of sg){const[r,g,b]=s.c,mx=s.x+s.sw/2,Rr=Math.max(s.sw,l.h)*2.4*gl,gd=cx.createRadialGradient(mx,l.y,0,mx,l.y,Rr);
+    gd.addColorStop(0,`rgba(${r},${g},${b},${Math.min(1,.8*v*gl)})`);gd.addColorStop(1,`rgba(${r},${g},${b},0)`);cx.fillStyle=gd;cx.fillRect(mx-Rr,l.y-Rr,2*Rr,2*Rr)}
+   cx.globalCompositeOperation='source-over'}
+  cx.save();cx.beginPath();cx.roundRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h,1);cx.clip();
+  for(const s of sg){const[r,g,b]=s.c;cx.fillStyle=`rgba(${r},${g},${b},${.2+.8*v})`;cx.fillRect(s.x,l.y-l.h/2,s.sw+.05,l.h)}
+  cx.restore();
+  if(v>.5){cx.fillStyle=`rgba(255,255,255,${(v-.5)*1.2})`;for(const s of sg){cx.beginPath();cx.roundRect(s.x+s.sw/6,l.y-l.h/4,s.sw*.66,l.h/2,.8);cx.fill()}}
+  if(tab=='map'){cx.setLineDash([1,1]);cx.lineWidth=grp.has(l.i)?.8:.4;cx.strokeStyle=grp.has(l.i)?'#ffb020':'rgba(255,255,255,.3)';cx.strokeRect(l.x-l.w/2-1,l.y-l.h/2-1,l.w+2,l.h+2);cx.setLineDash([])}
+  if(tab=='map'||S.set.names){cx.fillStyle='#a3adc6';cx.font='3.4px system-ui';cx.textAlign='center';cx.fillText(l.n,l.x,l.y+l.h/2+4.5)}}}
+function frame(now){
+ const dt=Math.min(now-last,100);last=now;const p=S.cur,n=p.s.length;
+ if(play&&n){acc+=dt*S.set.speed;const ms=Math.max(20,p.ms);while(acc>=ms){acc-=ms;step=(step+1)%n}}
+ if(step>=n)step=0;
+ const on=new Map();for(const e of n?p.s[step]:[]){const a=Array.isArray(e);on.set(a?e[0]:e,a&&e.length>1?e.slice(1).map(c=>({c,w:1})):null)}
+ for(const l of S.lights){let v=I[l.i]||0;const up=on.has(l.i),d=up?S.set.fin:S.set.fout,k=d?dt/d:1;if(up)C[l.i]=on.get(l.i);I[l.i]=up?Math.min(1,v+k):Math.max(0,v-k)}
+ draw();
+ if(tab=='edit'&&hi!==step){const o=$('.ch.now');if(o)o.classList.remove('now');const c=$(`.ch[data-s="${step}"]`);if(c)c.classList.add('now');hi=step}
+ requestAnimationFrame(frame)}
+go('lib');requestAnimationFrame(frame);
+</script></body></html>
