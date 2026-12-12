@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>ELS Pattern Maker</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --pn: #141a29;
+  --ln: #263049;
+  --tx: #e8ecf6;
+  --mu: #8f99b2;
+  --ac: #ffb020;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+}
+h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h1 b {
+  color: var(--ac);
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#stage {
+  position: relative;
+  flex: none;
+  height: 40vh;
+  height: 40dvh;
+  margin: 0 14px;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 14px;
+  background: radial-gradient(#0e1322, #05070c);
+  border: 1px solid var(--ln);
+}
+#panel {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px 18px;
+}
+nav {
+  display: flex;
+  background: var(--pn);
+  border-top: 1px solid var(--ln);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+nav button {
+  flex: 1;
+  background: none;
+  border: 0;
+  color: var(--mu);
+  padding: 14px 0;
+  font-size: 14px;
+}
+nav button.on {
+  color: var(--ac);
+  font-weight: 600;
+  box-shadow: inset 0 2px var(--ac);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+.b {
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  padding: 0 14px;
+  min-height: 44px;
+}
+.b.p {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: #1a1200;
+  font-weight: 600;
+}
+.b:disabled {
+  opacity: 0.4;
+}
+.tx {
+  flex: 1;
+  min-width: 0;
+  background: #0e1320;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 44px;
+}
+.r {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.r label {
+  flex: 0 0 84px;
+  color: var(--mu);
+  font-size: 13px;
+}
+.r output {
+  flex: 0 0 54px;
+  text-align: right;
+  color: var(--mu);
+  font-size: 13px;
+}
+input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--ac);
+  height: 32px;
+}
+input[type="color"] {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.h {
+  color: var(--tx);
+  font-weight: 600;
+  margin: 18px 0 4px;
+}
+.note {
+  color: var(--mu);
+  font-size: 13px;
+  margin: 4px 0 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 20px;
+  padding: 0 14px;
+  min-height: 40px;
+}
+.chip.on {
+  border-color: var(--ac);
+}
+.chip i,
+.rh i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
+}
+.li {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+.li .b:first-child {
+  flex: 1;
+  text-align: left;
+}
+.card {
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 6px 12px 12px;
+  margin-top: 12px;
+}
+.sw {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.s {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--ln);
+  padding: 0;
+}
+.s.on {
+  border-color: var(--ac);
+}
+#grid {
+  display: grid;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-top: 10px;
+}
+.rh {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  z-index: 1;
+}
+.ch {
+  text-align: center;
+  font-size: 11px;
+  color: var(--mu);
+  padding: 4px 0;
+  border-radius: 6px;
+}
+.ch.now {
+  background: var(--ac);
+  color: #1a1200;
+}
+.c {
+  height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: #1a2236;
+}
+.c.on {
+  background: var(--g);
+  box-shadow: 0 0 10px var(--k);
+}
+#zr {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--ac);
+  color: #1a1200;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+#toast.on {
+  opacity: 1;
+}
+@media (min-width: 820px) {
+  main {
+    flex-direction: row;
+  }
+  #stage {
+    flex: 1.2;
+    height: auto;
+    margin: 0 0 14px 14px;
+  }
+  #panel {
+    flex: 1;
+    max-width: 560px;
+  }
+}
+#fs {position: absolute; top: 8px; left: 8px; min-height: 34px; padding: 0 10px; font-size: 13px}
+body.full header, body.full nav, body.full #panel {display: none}
+body.full #stage {flex: 1; height: auto; margin: 0}
+body.full canvas {border-radius: 0; border: 0}
+.ch.sel {outline: 2px solid var(--ac); outline-offset: -2px}
+</style></head>
+<body>
+<header><h1>ELS <b>Pattern</b> Maker</h1><button class="b" id="un" title="Undo" aria-label="Undo" disabled>↶</button><button class="b" id="rd" title="Redo" aria-label="Redo" disabled>↷</button><button class="b" id="pp">Pause</button></header>
+<main><section id="stage"><canvas id="cv"></canvas><button class="b" id="zr" hidden>Reset zoom</button><button class="b" id="fs">Full screen</button></section><section id="panel"></section></main>
+<nav><button data-t="lib">Patterns</button><button data-t="edit">Edit</button><button data-t="map">Map</button><button data-t="set">Settings</button></nav>
+<input type="file" id="file" accept=".json,application/json" hidden><div id="toast"></div>
+<script>
+// ---- Setup and small helpers ----
+const qs = s => document.querySelector(s),
+  STORAGE_KEY = 'els-maker-v1',
+  HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const clamp = (v, a, b, d) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
+const escapeHtml = s =>
+  String(s).replace(
+    /[&<>"]/g,
+    c =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+      })[c]
+  );
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+// Default vehicle lights. Coordinates sit on a 100 x 125 grid, top-down view.
+function defaultLights() {
+  const L = [];
+  let i = 1;
+  const a = (n, x, y, c, w = 7, h = 5) =>
+    L.push({
+      i: i++,
+      n,
+      x,
+      y,
+      w,
+      h,
+      c: [
+        {
+          c,
+          w: 1
+        }
+      ]
+    });
+  [32.5, 39.5, 46.5].forEach((x, k) => a('Bar L' + (k + 1), x, 62, '#ff2030'));
+  [53.5, 60.5, 67.5].forEach((x, k) => a('Bar R' + (k + 1), x, 62, '#2060ff'));
+  a('Grille L', 38, 14, '#ff2030', 8, 3);
+  a('Grille R', 62, 14, '#2060ff', 8, 3);
+  a('Rear L', 40, 106, '#ff2030', 8, 3);
+  a('Rear R', 60, 106, '#2060ff', 8, 3);
+  a('Mirror L', 21, 40, '#ff2030', 3, 5);
+  a('Mirror R', 79, 40, '#2060ff', 3, 5);
+  return L;
+}
+// Premade demo patterns. Each one is built from whatever lights currently exist.
+const demoPatterns = {
+  Alternate: (A, B) => ({
+    ms: 250,
+    s: [A, B]
+  }),
+  'Double flash': (A, B) => ({
+    ms: 70,
+    s: [A, [], A, [], B, [], B, []]
+  }),
+  'Triple flash': (A, B) => ({
+    ms: 60,
+    s: [A, [], A, [], A, [], B, [], B, [], B, []]
+  }),
+  Chase: (A, B, X, O) => ({
+    ms: 90,
+    s: [
+      ...O.map(i => [i]),
+      ...O.slice(1, -1)
+        .reverse()
+        .map(i => [i])
+    ]
+  }),
+  'All flash': (A, B, X) => ({
+    ms: 140,
+    s: [X, []]
+  }),
+  'Half flash': (A, B, X) => ({
+    ms: 150,
+    s: [X, A]
+  })
+};
+// App state. Lights, patterns and settings are saved to localStorage.
+const state = {
+  lights: defaultLights(),
+  saved: [],
+  set: {
+    speed: 1,
+    fin: 40,
+    fout: 120,
+    glow: 1,
+    names: false,
+    siren: 'off',
+    vol: 0.5
+  },
+  cur: null
+};
+let currentTab = 'lib',
+  selectedId = null,
+  playing = true,
+  stepIndex = 0,
+  elapsed = 0,
+  highlightedStep = -1,
+  dragState = null,
+  lastFrameTime = performance.now(),
+  canvasWidth = 1,
+  canvasHeight = 1,
+  pixelRatio = 1,
+  toastTimer;
+const intensity = {},
+  activeColors = {};
+const canvas = qs('#cv'),
+  ctx = canvas.getContext('2d'),
+  panel = qs('#panel'),
+  lightById = i => state.lights.find(light => light.i === i);
+function makeDemo(k) {
+  const L = state.lights,
+    A = L.filter(light => light.x < 50).map(light => light.i),
+    B = L.filter(light => light.x >= 50).map(light => light.i),
+    X = L.map(light => light.i),
+    O = [...L].sort((a, b) => a.x - b.x).map(light => light.i),
+    d = demoPatterns[k](A, B, X, O);
+  return {
+    n: k,
+    ms: d.ms,
+    s: d.s.map(a => a.slice())
+  };
+}
+state.cur = makeDemo('Double flash');
+const restartPlayback = () => {
+  stepIndex = 0;
+  elapsed = 0;
+};
+// Undo history and multi-select
+let multiSelect = false,
+  selectedIds = new Set(),
+  undoStack = [],
+  burstTimer = 0;
+let pasteOpen = false,
+  redoStack = [],
+  selectedStep = null,
+  wakeLock = null,
+  siren = null;
+// Every step can have its own time; 0 means "use the pattern's base time".
+const syncT = p => {
+  p.t = (Array.isArray(p.t) ? p.t : []).slice(0, p.s.length);
+  while (p.t.length < p.s.length) p.t.push(0);
+  return p;
+};
+const snapshotText = () => JSON.stringify({ l: state.lights, c: state.cur, v: state.saved });
+function restoreSnapshot(text) {
+  const d = JSON.parse(text);
+  state.lights = d.l;
+  state.cur = d.c;
+  state.saved = d.v;
+  selectedIds = new Set([...selectedIds].filter(i => lightById(i)));
+  if (!selectedIds.has(selectedId)) selectedId = [...selectedIds][0] || null;
+  restartPlayback();
+  saveToStorage();
+  renderPanel();
+}
+function redoLast() {
+  if (!redoStack.length) return showToast('Nothing to redo');
+  undoStack.push(snapshotText());
+  restoreSnapshot(redoStack.pop());
+  updateUndoButton();
+  showToast('Redone');
+}
+async function setFullScreen(on) {
+  document.body.classList.toggle('full', on);
+  qs('#fs').textContent = on ? 'Exit full screen' : 'Full screen';
+  try {
+    if (on) await document.documentElement.requestFullscreen?.();
+    else if (document.fullscreenElement) await document.exitFullscreen();
+  } catch {}
+  try {
+    if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+    else if (wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {}
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && document.body.classList.contains('full')) setFullScreen(false);
+});
+// Siren: a simple oscillator, so no audio files are needed.
+function updateSiren() {
+  if (state.set.siren === 'off' || !playing) {
+    if (siren) {
+      siren.osc.stop();
+      siren.ctx.close();
+      siren = null;
+    }
+    return;
+  }
+  if (!siren) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const actx = new AudioCtx(),
+      osc = actx.createOscillator(),
+      gain = actx.createGain();
+    osc.type = 'sawtooth';
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start();
+    siren = { ctx: actx, osc, gain };
+  }
+  if (siren.ctx.state === 'suspended') siren.ctx.resume();
+  siren.gain.gain.value = state.set.vol * 0.3;
+}
+function sirenFrequency(seconds) {
+  const mode = state.set.siren;
+  if (mode === 'wail') return 900 + 400 * Math.sin((seconds * Math.PI * 2) / 5);
+  if (mode === 'yelp') return 900 + 400 * Math.sin((seconds * Math.PI * 2) / 0.4);
+  return Math.floor(seconds * 2) % 2 ? 650 : 850;
+}
+const sirenRow = () =>
+  `<div class=r><label>Siren</label><select class=tx data-k=siren>${[['off', 'Off'], ['wail', 'Wail'], ['yelp', 'Yelp'], ['hilo', 'Hi-Lo']]
+    .map(([v, l]) => `<option value=${v} ${state.set.siren === v ? 'selected' : ''}>${l}</option>`)
+    .join('')}</select></div>`;
+const stepCard = p => {
+  const k = selectedStep;
+  if (k === null || k >= p.s.length) return '';
+  const time = p.t[k] || p.ms;
+  return `<div class=card><div class=r><label>Step ${k + 1}</label><input type=range data-t=1 min=30 max=1000 step=10 value=${time}><output id=o_t>${time}ms</output></div>
+<div class=r><button class=b data-a=tbase>Base time</button><button class=b data-a=sins>Insert copy</button><button class=b data-a=sdel>Delete</button><button class=b data-a=sleft aria-label="Move earlier">◀</button><button class=b data-a=sright aria-label="Move later">▶</button></div></div>`;
+};
+// Bump this whenever a new file is released, so you can tell copies apart.
+const APP_VERSION = '1.1.1 (2026-12-12)';
+const NO_SNAPSHOT_ACTIONS = ['brush', 'sell', 'exp', 'imp', 'rset', 'mm', 'sall', 'sclr', 'step', 'copy', 'pastetoggle', 'pasteimport'];
+const updateUndoButton = () => {
+  qs('#un').disabled = !undoStack.length;
+  qs('#rd').disabled = !redoStack.length;
+};
+function saveSnapshot() {
+  const t = JSON.stringify({
+    l: state.lights,
+    c: state.cur,
+    v: state.saved
+  });
+  if (undoStack[undoStack.length - 1] !== t) {
+    undoStack.push(t);
+    redoStack.length = 0;
+    if (undoStack.length > 60) undoStack.shift();
+  }
+  updateUndoButton();
+}
+function snapshotBurst() {
+  if (!burstTimer) saveSnapshot();
+  clearTimeout(burstTimer);
+  burstTimer = setTimeout(() => {
+    burstTimer = 0;
+  }, 800);
+}
+function undoLast() {
+  const now = JSON.stringify({
+    l: state.lights,
+    c: state.cur,
+    v: state.saved
+  });
+  let t;
+  while (undoStack.length && (t = undoStack.pop()) === now);
+  updateUndoButton();
+  if (!t || t === now) {
+    showToast('Nothing to undo');
+    return;
+  }
+  redoStack.push(now);
+  updateUndoButton();
+  const d = JSON.parse(t);
+  state.lights = d.l;
+  state.cur = d.c;
+  state.saved = d.v;
+  selectedIds = new Set([...selectedIds].filter(i => lightById(i)));
+  if (!selectedIds.has(selectedId)) selectedId = [...selectedIds][0] || null;
+  restartPlayback();
+  saveToStorage();
+  renderPanel();
+  showToast('Undone');
+}
+let brushColor = '';
+const BRUSH_COLORS = ['#ff2030', '#2060ff', '#ffffff', '#ffb020', '#20d060'];
+const findEntry = (stepLights, id) =>
+  stepLights.findIndex(e => (Array.isArray(e) ? e[0] : e) === id);
+function cellAppearance(light, stepLights) {
+  const k = findEntry(stepLights, light.i);
+  if (k < 0)
+    return {
+      on: 0,
+      style: `--k:${light.c[0].c};--g:${colorGradient(light)}`
+    };
+  const e = stepLights[k],
+    m =
+      Array.isArray(e) && e.length > 1
+        ? {
+            c: e.slice(1).map(c => ({
+              c,
+              w: 1
+            }))
+          }
+        : light;
+  return {
+    on: 1,
+    style: `--k:${m.c[0].c};--g:${colorGradient(m)}`
+  };
+}
+const brushPicker = () =>
+  `<p class=note>Pick a color, then tap squares. Add more colors to one square to split that light.</p><div class=sw style="flex-wrap:wrap;align-items:center"><button class="s${brushColor === '' ? ' on' : ''}" data-a=brush data-v="" style="background:linear-gradient(135deg,#ff2030 50%,#2060ff 50%)" aria-label="Light's own colors"></button>${BRUSH_COLORS.map(c => `<button class="s${brushColor == c ? ' on' : ''}" data-a=brush data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type=color data-bc value="${HEX_COLOR.test(brushColor) ? brushColor : '#ff00ff'}" aria-label="Custom color"><button class="s${brushColor == 'x' ? ' on' : ''}" data-a=brush data-v=x style="background:var(--pn)" aria-label="Erase">✕</button></div>`;
+function showToast(m) {
+  const t = qs('#toast');
+  t.textContent = m;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+// Saving, loading and cleaning up imported data
+function saveToStorage() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        lights: state.lights,
+        patterns: state.saved,
+        current: state.cur,
+        settings: state.set
+      })
+    );
+  } catch {}
+}
+const sanitizeColors = c => {
+  const a = (Array.isArray(c) ? c : [c])
+    .slice(0, 8)
+    .map(q =>
+      q && typeof q == 'object'
+        ? {
+            c: q.c,
+            w: clamp(+q.w, 1, 9, 1)
+          }
+        : {
+            c: q,
+            w: 1
+          }
+    )
+    .filter(q => HEX_COLOR.test(q.c));
+  return a.length
+    ? a
+    : [
+        {
+          c: '#ff2030',
+          w: 1
+        }
+      ];
+};
+const colorGradient = light => {
+  if (light.c.length < 2) return light.c[0].c;
+  const t = light.c.reduce((a, q) => a + q.w, 0);
+  let pattern = 0;
+  return (
+    'linear-gradient(90deg,' +
+    light.c
+      .map(q => {
+        const a = (pattern / t) * 100;
+        pattern += q.w;
+        return q.c + ' ' + a + '% ' + (pattern / t) * 100 + '%';
+      })
+      .join(',') +
+    ')'
+  );
+};
+const sanitizeLight = light => ({
+  i: Math.round(clamp(+light.i, 1, 9999, 0)),
+  n: String(light.n || 'Light').slice(0, 24),
+  x: clamp(+light.x, 0, 100, 50),
+  y: clamp(+light.y, 0, 125, 60),
+  w: clamp(+light.w, 2, 30, 7),
+  h: clamp(+light.h, 1, 30, 5),
+  c: sanitizeColors(light.c),
+  round: !!light.round
+});
+const sanitizeEntry = e =>
+  Array.isArray(e)
+    ? [
+        Number(e[0]),
+        ...e
+          .slice(1, 9)
+          .filter(c => HEX_COLOR.test(c))
+          .map(c => c.toLowerCase())
+      ]
+    : Number(e);
+const sanitizePattern = pattern => syncT({
+  t: (Array.isArray(pattern.t) ? pattern.t : []).map(x => clamp(+x, 0, 2000, 0)),
+  n: String(pattern.n || 'Pattern').slice(0, 40),
+  ms: clamp(+pattern.ms, 20, 2000, 250),
+  s: (Array.isArray(pattern.s) && pattern.s.length ? pattern.s : [[], []])
+    .slice(0, 64)
+    .map(a =>
+      (Array.isArray(a) ? a : [])
+        .map(sanitizeEntry)
+        .filter(e => Number.isFinite(Array.isArray(e) ? e[0] : e))
+    )
+});
+function applyData(d) {
+  if (Array.isArray(d.lights) && d.lights.length) {
+    const L = d.lights
+      .slice(0, 40)
+      .map(sanitizeLight)
+      .filter((light, k, a) => light.i && a.findIndex(m => m.i === light.i) === k);
+    if (L.length) state.lights = L;
+  }
+  if (Array.isArray(d.patterns))
+    for (const pattern of d.patterns.slice(0, 100).map(sanitizePattern)) {
+      const k = state.saved.findIndex(q => q.n === pattern.n);
+      k < 0 ? state.saved.push(pattern) : (state.saved[k] = pattern);
+    }
+  if (d.current) state.cur = sanitizePattern(d.current);
+  if (d.settings) {
+    const s = d.settings;
+    state.set = {
+      speed: clamp(+s.speed, 0.25, 3, 1),
+      fin: clamp(+s.fin, 0, 300, 40),
+      fout: clamp(+s.fout, 0, 500, 120),
+      glow: clamp(+s.glow, 0.5, 2, 1),
+      names: !!s.names,
+      siren: ['wail', 'yelp', 'hilo'].includes(s.siren) ? s.siren : 'off',
+      vol: clamp(+s.vol, 0, 1, 0.5)
+    };
+  }
+}
+try {
+  const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (d) applyData(d);
+} catch {}
+const PRESET_COLORS = ['#ff2030', '#2060ff', '#ffffff'],
+  BAR_POSITIONS = [
+    [50, 62],
+    [50, 54],
+    [50, 70],
+    [50, 46],
+    [50, 78]
+  ];
+// Quick-add sets for the Map tab
+const QUICK_ADD = {
+  bar: [
+    'Light bar',
+    BAR_POSITIONS,
+    [
+      [-17.5, 0, 7, 5, 0, 'L1'],
+      [-10.5, 0, 7, 5, 0, 'L2'],
+      [-3.5, 0, 7, 5, 0, 'L3'],
+      [3.5, 0, 7, 5, 1, 'R1'],
+      [10.5, 0, 7, 5, 1, 'R2'],
+      [17.5, 0, 7, 5, 1, 'R3']
+    ]
+  ],
+  mini: [
+    'Mini bar',
+    BAR_POSITIONS,
+    [
+      [-10.5, 0, 7, 5, 0, 'L1'],
+      [-3.5, 0, 7, 5, 0, 'L2'],
+      [3.5, 0, 7, 5, 1, 'R1'],
+      [10.5, 0, 7, 5, 1, 'R2']
+    ]
+  ],
+  grille: [
+    'Grille pair',
+    [
+      [50, 14],
+      [50, 20],
+      [50, 26]
+    ],
+    [
+      [-12, 0, 8, 3, 0, 'L'],
+      [12, 0, 8, 3, 1, 'R']
+    ]
+  ],
+  dash: [
+    'Dash pair',
+    [
+      [50, 40],
+      [50, 44]
+    ],
+    [
+      [-11, 0, 9, 3, 0, 'L'],
+      [11, 0, 9, 3, 1, 'R']
+    ]
+  ],
+  rear: [
+    'Rear deck',
+    [
+      [50, 106],
+      [50, 100],
+      [50, 94]
+    ],
+    [
+      [-10, 0, 8, 3, 0, 'L'],
+      [10, 0, 8, 3, 1, 'R']
+    ]
+  ],
+  side: [
+    'Side windows',
+    [
+      [50, 56],
+      [50, 66],
+      [50, 76]
+    ],
+    [
+      [-26, 0, 3, 8, 0, 'L'],
+      [26, 0, 3, 8, 1, 'R']
+    ]
+  ],
+  corner: [
+    'Corner strobes',
+    [[50, 62]],
+    [
+      [-22, -46, 4, 4, 0, 'FL'],
+      [22, -46, 4, 4, 1, 'FR'],
+      [-22, 46, 4, 4, 0, 'RL'],
+      [22, 46, 4, 4, 1, 'RR']
+    ]
+  ]
+};
+function quickAdd(key) {
+  const [lab, anch, sp] = QUICK_ADD[key];
+  if (state.lights.length + sp.length > 40) {
+    showToast('Maximum is 40 lights');
+    return;
+  }
+  const free = (ax, ay) =>
+      sp.every(([dx, dy, w, h]) =>
+        state.lights.every(
+          light =>
+            Math.abs(light.x - (ax + dx)) > (light.w + w) / 2 ||
+            Math.abs(light.y - (ay + dy)) > (light.h + h) / 2
+        )
+      ),
+    [ax, ay] = anch.find(a => free(...a)) || anch[0],
+    g =
+      1 +
+      Math.max(
+        0,
+        ...state.lights.map(light => {
+          const m = light.n.match(new RegExp('^' + lab + ' (\\d+) '));
+          return m ? +m[1] : 0;
+        })
+      );
+  let i = Math.max(0, ...state.lights.map(light => light.i));
+  const ids = [];
+  sp.forEach(([dx, dy, w, h, c, sf]) => {
+    i++;
+    ids.push(i);
+    state.lights.push({
+      i,
+      n: `${lab} ${g} ${sf}`,
+      x: ax + dx,
+      y: ay + dy,
+      w,
+      h,
+      c: [
+        {
+          c: PRESET_COLORS[c],
+          w: 1
+        }
+      ]
+    });
+  });
+  selectedIds = new Set(ids);
+  selectedId = ids[0];
+  showToast('Added ' + lab);
+}
+const sliderRow = (k, lab, min, max, increment, u) =>
+  `<div class=r><label>${lab}</label><input type=range data-k=${k} data-u="${u}" min=${min} max=${max} step=${increment} value=${state.set[k]}><output id=o_${k}>${state.set[k]}${u}</output></div>`;
+// The four tab panels: Patterns, Edit, Map, Settings
+const tabViews = {
+  lib: () => `<div class=r><input class=tx id=pn value="${escapeHtml(state.cur.n)}" maxlength=40 aria-label="Pattern name"><button class="b p" data-a=save>Save</button></div>
+<p class=h>Demo patterns</p><p class=note>Tap one to watch it run, then change it in Edit.</p>
+<div class=chips>${Object.keys(demoPatterns)
+    .map(k => `<button class=chip data-a=demo data-v="${k}">${k}</button>`)
+    .join('')}</div>
+<p class=h>My patterns</p>${state.saved.length ? state.saved.map((pattern, k) => `<div class=li><button class=b data-a=load data-v=${k}>${escapeHtml(pattern.n)}</button><button class=b data-a=del data-v=${k} aria-label="Delete pattern">✕</button></div>`).join('') : '<p class=note>Nothing saved yet. Saved patterns stay on this device.</p>'}
+<p class=h>Share</p><div class=r><button class=b data-a=exp>Export</button><button class=b data-a=copy>Copy text</button><button class=b data-a=new>New blank</button></div><div class=r><button class=b data-a=imp>Import file</button><button class=b data-a=pastetoggle>Paste text</button></div>${pasteOpen ? '<textarea id=paste class=tx rows=5 style="padding:10px 12px" placeholder="Paste copied pattern text here"></textarea><div class=r><button class="b p" data-a=pasteimport>Import pasted text</button></div>' : ''}`,
+  edit: () => {
+    const pattern = syncT(state.cur),
+      n = pattern.s.length;
+    return `<div class=r><label>Step time</label><input type=range data-p=ms min=30 max=1000 step=10 value=${pattern.ms}><output id=o_ms>${pattern.ms}ms</output></div>
+<div class=r><button class=b data-a=add>+ Step</button><button class=b data-a=rm>− Step</button><button class=b data-a=dup>Copy last</button><button class=b data-a=clr>Clear</button><button class=b data-a=mirror>Mirror</button></div>
+${stepCard(pattern)}<p class=note>Tap a step number to set its own time or move it. Tap a square to turn that light on during that step.</p>${brushPicker()}
+<div id=grid style="grid-template-columns:96px repeat(${n},38px)"><div class=rh></div>${pattern.s.map((_, s) => `<div class="ch${s === selectedStep ? ' sel' : ''}" data-a=step data-s=${s}>${s + 1}${pattern.t[s] ? '*' : ''}</div>`).join('')}${state.lights.map(light => `<div class=rh><i style="background:${colorGradient(light)}"></i>${escapeHtml(light.n)}</div>` + pattern.s.map((stepLights, s) => `<button class="c${cellAppearance(light, stepLights).on ? ' on' : ''}" style="${cellAppearance(light, stepLights).style}" data-a=cell data-l=${light.i} data-s=${s} aria-label="${escapeHtml(light.n)} step ${s + 1}"></button>`).join('')).join('')}</div>`;
+  },
+  map: () => {
+    const light = selectedIds.size < 2 ? lightById(selectedId) : null;
+    return `<div class=r><button class="b p" data-a=addl>+ Add light</button><button class=b data-a=resetmap>Reset map</button></div>
+<p class=note>Add a light, then drag it anywhere on the vehicle: side window, roof, bumper. Pick a light below to edit it.</p>
+<p class=h>Quick add</p><p class=note>Ready-made sets you can drag and recolor afterward.</p><div class=chips>${Object.keys(
+      QUICK_ADD
+    )
+      .map(k => `<button class=chip data-a=tpl data-v=${k}>+ ${QUICK_ADD[k][0]}</button>`)
+      .join('')}</div>
+<p class=h>Your lights</p><div class=r><button class="b${multiSelect ? ' p' : ''}" data-a=mm>Select multiple</button><button class=b data-a=sall>Select all</button><button class=b data-a=sclr>Clear</button></div>${multiSelect ? '<p class=note>Tap lights on the vehicle or below to add or remove them. Drag any selected light to move them all.</p>' : ''}<div class=chips>${state.lights.map(x => `<button class="chip${selectedIds.has(x.i) ? ' on' : ''}" data-a=sell data-v=${x.i}><i style="background:${colorGradient(x)}"></i>${escapeHtml(x.n || 'Light')}</button>`).join('')}</div>
+${
+  light
+    ? `<div class=card><div class=r><input class=tx data-lk=n value="${escapeHtml(light.n)}" maxlength=24 aria-label="Light name"></div>
+<p class=note>Colors fill the light from left to right. Size sets how much room each color gets.</p>
+${light.c.map((q, k) => `<div class=r><input type=color data-sc=${k} data-sk=c value="${q.c}" aria-label="Color ${k + 1}"><label style="flex:0 0 auto">Size</label><input type=range data-sc=${k} data-sk=w min=1 max=6 step=1 value=${q.w}>${light.c.length > 1 ? `<button class=b data-a=delc data-v=${k} aria-label="Remove color">✕</button>` : ''}</div>`).join('')}
+<p class=note>Add a color</p>
+<div class=sw>${['#ff2030', '#2060ff', '#ffffff', '#ffb020', '#20d060'].map(c => `<button class=s data-a=addc data-v="${c}" style="background:${c}" aria-label="Add ${c}"></button>`).join('')}</div>
+<div class=r><label>Width</label><input type=range data-lk=w min=2 max=30 step=.5 value=${light.w}></div>
+<div class=r><label>Height</label><input type=range data-lk=h min=1 max=30 step=.5 value=${light.h}></div>
+<div class=r><label style="flex:1;color:var(--tx);font-size:15px"><input type=checkbox data-lk=round ${light.round ? 'checked' : ''}> Round light</label></div>
+<button class=b data-a=dell>Delete light</button></div>`
+    : selectedIds.size > 1
+      ? `<p class=note>${selectedIds.size} lights selected. Drag any one of them to move them all.</p>`
+      : '<p class=note>Select a light to rename, recolor or resize it.</p>'
+}`;
+  },
+  set: () =>
+    sliderRow('speed', 'Speed', 0.25, 3, 0.05, '×') +
+    sliderRow('fin', 'Fade in', 0, 300, 10, 'ms') +
+    sliderRow('fout', 'Fade out', 0, 500, 10, 'ms') +
+    sliderRow('glow', 'Glow', 0.5, 2, 0.1, '×') +
+    sirenRow() +
+    sliderRow('vol', 'Volume', 0, 1, 0.05, '') +
+    `<div class=r><label>Labels</label><label style="flex:1;color:var(--tx);font-size:15px"><input type=checkbox data-k=names ${state.set.names ? 'checked' : ''}> Show light names</label></div>
+<div class=r><button class=b data-a=rset>Reset settings</button></div><p class=note>Everything is stored on this device and works offline.</p><p class=note>Version ${APP_VERSION}</p>`
+};
+function renderPanel() {
+  panel.innerHTML = tabViews[currentTab]();
+  highlightedStep = -1;
+}
+function switchTab(t) {
+  currentTab = t;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t == t));
+  canvas.style.touchAction = 'none';
+  renderPanel();
+}
+document.querySelectorAll('nav button').forEach(b => (b.onclick = () => switchTab(b.dataset.t)));
+panel.addEventListener('input', event => {
+  const t = event.target,
+    d = t.dataset;
+  if (d.k) {
+    state.set[d.k] = t.type == 'checkbox' ? t.checked : t.tagName == 'SELECT' ? t.value : +t.value;
+    if (d.k == 'siren' || d.k == 'vol') updateSiren();
+    const o = qs('#o_' + d.k);
+    if (o) o.textContent = t.value + d.u;
+  } else if (d.t) {
+    snapshotBurst();
+    state.cur.t[selectedStep] = +t.value;
+    qs('#o_t').textContent = t.value + 'ms';
+  } else if (d.p) {
+    snapshotBurst();
+    state.cur.ms = +t.value;
+    qs('#o_ms').textContent = t.value + 'ms';
+  } else if (t.id == 'pn') {
+    snapshotBurst();
+    state.cur.n = t.value;
+  } else if ('bc' in d) {
+    brushColor = t.value.toLowerCase();
+    panel.querySelectorAll('.s.on').forEach(x => x.classList.remove('on'));
+  } else if (d.lk || d.sc !== undefined) {
+    const light = lightById(selectedId);
+    if (!light) return;
+    snapshotBurst();
+    if (d.sc !== undefined) {
+      const q = light.c[+d.sc];
+      if (!q) return;
+      q[d.sk] = d.sk == 'c' ? t.value : +t.value;
+    } else light[d.lk] = d.lk == 'round' ? t.checked : d.lk == 'n' ? t.value : +t.value;
+    const c = panel.querySelector('.chip.on');
+    if (c)
+      c.innerHTML = `<i style="background:${colorGradient(light)}"></i>${escapeHtml(light.n || 'Light')}`;
+  } else return;
+  saveToStorage();
+});
+panel.addEventListener('click', event => {
+  const b = event.target.closest('[data-a]');
+  if (!b) return;
+  const a = b.dataset.a,
+    v = b.dataset.v,
+    pattern = state.cur;
+  if (!NO_SNAPSHOT_ACTIONS.includes(a)) saveSnapshot();
+  syncT(pattern);
+  switch (a) {
+    case 'brush':
+      brushColor = v;
+      panel
+        .querySelectorAll('.s')
+        .forEach(x => x.classList.toggle('on', x.dataset.a == 'brush' && x.dataset.v == v));
+      return;
+    case 'cell': {
+      const light = lightById(+b.dataset.l),
+        stepLights = pattern.s[+b.dataset.s],
+        k = findEntry(stepLights, light.i);
+      if (brushColor === '') k < 0 ? stepLights.push(light.i) : stepLights.splice(k, 1);
+      else if (brushColor == 'x') {
+        if (k >= 0) stepLights.splice(k, 1);
+      } else if (k < 0) stepLights.push([light.i, brushColor]);
+      else {
+        let e = stepLights[k];
+        if (!Array.isArray(e) || e.length < 2) e = stepLights[k] = [light.i, light.c[0].c];
+        const j = e.indexOf(brushColor, 1);
+        if (j > 0) e.splice(j, 1);
+        else if (e.length < 9) e.push(brushColor);
+        if (e.length < 2) stepLights.splice(k, 1);
+      }
+      const ci = cellAppearance(light, stepLights);
+      b.className = 'c' + (ci.on ? ' on' : '');
+      b.setAttribute('style', ci.style);
+      saveToStorage();
+      return;
+    }
+    case 'demo':
+      state.cur = makeDemo(v);
+      restartPlayback();
+      showToast(v);
+      break;
+    case 'save': {
+      const n = (qs('#pn').value.trim() || 'Untitled').slice(0, 40);
+      pattern.n = n;
+      const c = JSON.parse(JSON.stringify(pattern)),
+        k = state.saved.findIndex(q => q.n === n);
+      k < 0 ? state.saved.push(c) : (state.saved[k] = c);
+      showToast('Saved ' + n);
+      break;
+    }
+    case 'load':
+      state.cur = JSON.parse(JSON.stringify(state.saved[v]));
+      restartPlayback();
+      break;
+    case 'del':
+      if (!confirmTap(b, 'Sure?')) return;
+      state.saved.splice(v, 1);
+      break;
+    case 'new':
+      state.cur = {
+        n: 'New pattern',
+        ms: 250,
+        s: [[], []]
+      };
+      restartPlayback();
+      break;
+    case 'exp':
+      exportProject();
+      return;
+    case 'imp':
+      qs('#file').click();
+      return;
+    case 'copy':
+      exportProject('copy');
+      return;
+    case 'pastetoggle':
+      pasteOpen = !pasteOpen;
+      break;
+    case 'pasteimport':
+      importText(qs('#paste').value);
+      return;
+    case 'step': {
+      const keep = qs('#grid').scrollLeft;
+      selectedStep = +b.dataset.s;
+      renderPanel();
+      qs('#grid').scrollLeft = keep;
+      return;
+    }
+    case 'tbase':
+      pattern.t[selectedStep] = 0;
+      break;
+    case 'sins': {
+      const k = selectedStep;
+      if (pattern.s.length < 64) {
+        pattern.s.splice(k + 1, 0, pattern.s[k].map(e => (Array.isArray(e) ? e.slice() : e)));
+        pattern.t.splice(k + 1, 0, pattern.t[k]);
+        selectedStep = k + 1;
+      }
+      break;
+    }
+    case 'sdel':
+      if (pattern.s.length > 1) {
+        pattern.s.splice(selectedStep, 1);
+        pattern.t.splice(selectedStep, 1);
+        selectedStep = Math.min(selectedStep, pattern.s.length - 1);
+      }
+      break;
+    case 'sleft':
+    case 'sright': {
+      const k = selectedStep,
+        j = a === 'sleft' ? k - 1 : k + 1;
+      if (j >= 0 && j < pattern.s.length) {
+        [pattern.s[k], pattern.s[j]] = [pattern.s[j], pattern.s[k]];
+        [pattern.t[k], pattern.t[j]] = [pattern.t[j], pattern.t[k]];
+        selectedStep = j;
+      }
+      break;
+    }
+    case 'mirror': {
+      // Swap each light with the one on the opposite side of the vehicle.
+      const partner = {};
+      for (const one of state.lights) {
+        let best = one.i,
+          bestDist = 8;
+        for (const other of state.lights) {
+          const dist = Math.hypot(100 - one.x - other.x, one.y - other.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = other.i;
+          }
+        }
+        partner[one.i] = best;
+      }
+      pattern.s = pattern.s.map(lights => {
+        const seen = new Set();
+        return lights
+          .map(e => (Array.isArray(e) ? [partner[e[0]] ?? e[0], ...e.slice(1)] : partner[e] ?? e))
+          .filter(e => {
+            const id = Array.isArray(e) ? e[0] : e;
+            return !seen.has(id) && seen.add(id);
+          });
+      });
+      break;
+    }
+    case 'add':
+      if (pattern.s.length < 64) pattern.s.push([]);
+      break;
+    case 'rm':
+      if (pattern.s.length > 1) pattern.s.pop();
+      break;
+    case 'dup':
+      if (pattern.s.length < 64)
+        pattern.s.push(
+          pattern.s[pattern.s.length - 1].map(e => (Array.isArray(e) ? e.slice() : e))
+        );
+      break;
+    case 'clr':
+      pattern.s = pattern.s.map(() => []);
+      break;
+    case 'addl': {
+      if (state.lights.length >= 40) return;
+      const i = Math.max(0, ...state.lights.map(light => light.i)) + 1;
+      state.lights.push({
+        i,
+        n: 'Light ' + i,
+        x: 50,
+        y: 62,
+        w: 6,
+        h: 4,
+        c: [
+          {
+            c: '#ffffff',
+            w: 1
+          }
+        ]
+      });
+      selectedId = i;
+      selectedIds = new Set([i]);
+      break;
+    }
+    case 'tpl':
+      quickAdd(v);
+      break;
+    case 'sell':
+      if (multiSelect) {
+        const n = +v;
+        selectedIds.has(n) ? selectedIds.delete(n) : selectedIds.add(n);
+        selectedId = selectedIds.has(n) ? n : [...selectedIds].pop() || null;
+      } else {
+        selectedId = +v;
+        selectedIds = new Set([selectedId]);
+      }
+      break;
+    case 'mm':
+      multiSelect = !multiSelect;
+      break;
+    case 'sall':
+      selectedIds = new Set(state.lights.map(light => light.i));
+      selectedId = state.lights.length
+        ? selectedIds.has(selectedId)
+          ? selectedId
+          : state.lights[0].i
+        : null;
+      break;
+    case 'sclr':
+      selectedIds = new Set();
+      selectedId = null;
+      break;
+    case 'addc': {
+      const light = lightById(selectedId);
+      if (light && light.c.length < 8)
+        light.c.push({
+          c: v,
+          w: 1
+        });
+      break;
+    }
+    case 'delc': {
+      const light = lightById(selectedId);
+      if (light && light.c.length > 1) light.c.splice(+v, 1);
+      break;
+    }
+    case 'dell': {
+      state.lights = state.lights.filter(light => light.i !== selectedId);
+      [state.cur, ...state.saved].forEach(
+        q =>
+          (q.s = q.s.map(stepLights =>
+            stepLights.filter(e => (Array.isArray(e) ? e[0] : e) !== selectedId)
+          ))
+      );
+      selectedId = null;
+      selectedIds = new Set();
+      break;
+    }
+    case 'resetmap':
+      if (!confirmTap(b, 'Tap again to reset')) return;
+      state.lights = defaultLights();
+      selectedId = null;
+      selectedIds = new Set();
+      break;
+    case 'rset':
+      setTimeout(updateSiren); // runs after the settings are reset
+      state.set = {
+        speed: 1,
+        fin: 40,
+        fout: 120,
+        glow: 1,
+        names: false,
+    siren: 'off',
+    vol: 0.5
+      };
+      break;
+  }
+  saveToStorage();
+  renderPanel();
+});
+// Export and import
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const box = document.createElement('textarea');
+    box.value = text;
+    document.body.append(box);
+    box.select();
+    document.execCommand('copy');
+    box.remove();
+  }
+}
+async function exportProject(mode) {
+  const j = JSON.stringify(
+      {
+        app: 'els-maker',
+        v: 1,
+        lights: state.lights,
+        patterns: state.saved,
+        current: state.cur,
+        settings: state.set
+      },
+      null,
+      1
+    ),
+    nat = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+  try {
+    if (mode === 'copy') {
+      await copyText(j);
+      showToast('Copied to clipboard');
+      return;
+    }
+    if (nat) {
+      // Share as plain text so it goes to messages and notes apps, not media players.
+      await Capacitor.Plugins.Share.share({ title: 'ELS patterns', text: j, dialogTitle: 'Share patterns' });
+      showToast('Exported');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([j], {
+        type: 'application/json'
+      })
+    );
+    a.download = 'els-patterns.json';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    showToast('Exported');
+  } catch (e) {
+    if (!/cancel/i.test((e && e.message) || '')) showToast('Could not export');
+  }
+}
+const confirmTap = (b, t) => {
+  if (b.dataset.arm) return true;
+  b.dataset.arm = 1;
+  const o = b.textContent;
+  b.textContent = t;
+  setTimeout(() => {
+    b.textContent = o;
+    delete b.dataset.arm;
+  }, 3000);
+  return false;
+};
+function importText(text) {
+  try {
+    const d = JSON.parse(text);
+    if (d.app !== 'els-maker') throw new Error('Not an ELS pattern file');
+    saveSnapshot();
+    applyData(d);
+    selectedIds = new Set();
+    selectedId = null;
+    restartPlayback();
+    saveToStorage();
+    renderPanel();
+    showToast('Imported');
+  } catch {
+    showToast('Not a valid pattern file');
+  }
+}
+qs('#file').onchange = async event => {
+  const f = event.target.files[0];
+  event.target.value = '';
+  if (f) importText(await f.text());
+};
+qs('#un').onclick = undoLast;
+qs('#rd').onclick = redoLast;
+qs('#fs').onclick = () => setFullScreen(!document.body.classList.contains('full'));
+document.addEventListener('pointerdown', updateSiren); // audio may only start after a tap
+qs('#pp').onclick = () => {
+  playing = !playing;
+  qs('#pp').textContent = playing ? 'Pause' : 'Play';
+  updateSiren();
+};
+// Pinch zoom, pan and light dragging on the canvas
+let zoom = 1,
+  viewX = 0,
+  viewY = 0,
+  pinch = null,
+  panning = 0;
+const pointers = new Map(),
+  resetZoomButton = qs('#zr');
+const clampView = () => {
+  viewX = clamp(viewX, canvasWidth * (1 - zoom), 0, 0);
+  viewY = clamp(viewY, canvasHeight * (1 - zoom), 0, 0);
+  resetZoomButton.hidden = zoom < 1.02;
+};
+resetZoomButton.onclick = () => {
+  zoom = 1;
+  viewX = viewY = 0;
+  clampView();
+};
+const toViewCoords = event => {
+  const r = canvas.getBoundingClientRect(),
+    s = Math.min(r.width / 100, r.height / 125),
+    x = (event.clientX - r.left - viewX) / zoom,
+    y = (event.clientY - r.top - viewY) / zoom;
+  return [(x - (r.width - 100 * s) / 2) / s, (y - (r.height - 125 * s) / 2) / s];
+};
+canvas.addEventListener('pointerdown', event => {
+  pointers.set(event.pointerId, [event.clientX, event.clientY]);
+  canvas.setPointerCapture(event.pointerId);
+  if (pointers.size > 1) {
+    if (dragState) {
+      dragState = null;
+      saveToStorage();
+    }
+    panning = 0;
+    const [a, b] = [...pointers.values()],
+      r = canvas.getBoundingClientRect(),
+      mx = (a[0] + b[0]) / 2 - r.left,
+      my = (a[1] + b[1]) / 2 - r.top;
+    pinch = {
+      d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1,
+      z: zoom,
+      ax: (mx - viewX) / zoom,
+      ay: (my - viewY) / zoom
+    };
+    return;
+  }
+  panning = 1;
+  if (currentTab != 'map') return;
+  const [x, y] = toViewCoords(event);
+  let best = null,
+    bd = 1e9;
+  for (const light of state.lights)
+    if (Math.abs(x - light.x) <= light.w / 2 + 3 && Math.abs(y - light.y) <= light.h / 2 + 3) {
+      const d = Math.hypot(x - light.x, y - light.y);
+      if (d < bd) {
+        bd = d;
+        best = light;
+      }
+    }
+  if (best) {
+    const was = selectedIds.has(best.i);
+    if (multiSelect) {
+      selectedIds.add(best.i);
+      selectedId = best.i;
+    } else if (!was || selectedIds.size < 2) {
+      selectedIds = new Set([best.i]);
+      selectedId = best.i;
+    } else selectedId = best.i;
+    dragState = {
+      x,
+      y,
+      o: [...selectedIds]
+        .map(lightById)
+        .filter(Boolean)
+        .map(light => [light, light.x, light.y]),
+      moved: 0,
+      tap: multiSelect && was ? best.i : 0
+    };
+    panning = 0;
+  } else if (!multiSelect) {
+    selectedId = null;
+    selectedIds = new Set();
+  }
+  renderPanel();
+});
+canvas.addEventListener('pointermove', event => {
+  const o = pointers.get(event.pointerId);
+  if (!o) return;
+  const dx = event.clientX - o[0],
+    dy = event.clientY - o[1];
+  o[0] = event.clientX;
+  o[1] = event.clientY;
+  if (pinch && pointers.size > 1) {
+    const [a, b] = [...pointers.values()],
+      r = canvas.getBoundingClientRect(),
+      mx = (a[0] + b[0]) / 2 - r.left,
+      my = (a[1] + b[1]) / 2 - r.top;
+    zoom = clamp((pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, 1, 6, 1);
+    viewX = mx - pinch.ax * zoom;
+    viewY = my - pinch.ay * zoom;
+    clampView();
+    return;
+  }
+  if (dragState) {
+    const [x, y] = toViewCoords(event);
+    let dx = x - dragState.x,
+      dy = y - dragState.y;
+    if (!dragState.moved) {
+      if (Math.hypot(dx, dy) < 0.8) return;
+      saveSnapshot();
+      dragState.moved = 1;
+    }
+    for (const [, a, b] of dragState.o) {
+      dx = Math.max(-a, Math.min(100 - a, dx));
+      dy = Math.max(-b, Math.min(125 - b, dy));
+    }
+    for (const [light, a, b] of dragState.o) {
+      light.x = a + dx;
+      light.y = b + dy;
+    }
+  } else if (panning && zoom > 1) {
+    viewX += dx;
+    viewY += dy;
+    clampView();
+  }
+});
+const onPointerUp = event => {
+  pointers.delete(event.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (dragState) {
+    if (dragState.moved) saveToStorage();
+    else if (dragState.tap) {
+      selectedIds.delete(dragState.tap);
+      if (selectedId === dragState.tap) selectedId = [...selectedIds].pop() || null;
+      renderPanel();
+    }
+    dragState = null;
+  }
+  panning = 0;
+};
+canvas.addEventListener('pointerup', onPointerUp);
+canvas.addEventListener('pointercancel', onPointerUp);
+canvas.addEventListener(
+  'wheel',
+  event => {
+    event.preventDefault();
+    const r = canvas.getBoundingClientRect(),
+      mx = event.clientX - r.left,
+      my = event.clientY - r.top,
+      ax = (mx - viewX) / zoom,
+      ay = (my - viewY) / zoom;
+    zoom = clamp(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 6, 1);
+    viewX = mx - ax * zoom;
+    viewY = my - ay * zoom;
+    clampView();
+  },
+  {
+    passive: false
+  }
+);
+new ResizeObserver(() => {
+  pixelRatio = devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvasWidth = r.width;
+  canvasHeight = r.height;
+  canvas.width = Math.round(canvasWidth * pixelRatio);
+  canvas.height = Math.round(canvasHeight * pixelRatio);
+  clampView();
+}).observe(canvas);
+function fillPolygon(a) {
+  ctx.beginPath();
+  a.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fill();
+}
+// Canvas drawing
+function drawScene() {
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  ctx.fillStyle = '#8f99b2';
+  ctx.font = '12px system-ui';
+  ctx.textAlign = 'left';
+  ctx.fillText(state.cur.n + (playing ? '' : ' (paused)'), 12, 20);
+  const s = Math.min(canvasWidth / 100, canvasHeight / 125);
+  ctx.translate(viewX, viewY);
+  ctx.scale(zoom, zoom);
+  ctx.translate((canvasWidth - 100 * s) / 2, (canvasHeight - 125 * s) / 2);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#0f131d';
+  [
+    [20, 22],
+    [75, 22],
+    [20, 88],
+    [75, 88]
+  ].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, 5, 15, 1.5);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#161c2b';
+  ctx.strokeStyle = '#2b3550';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.roundRect(25, 6, 50, 113, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0a0e17';
+  fillPolygon([
+    [31, 34],
+    [69, 34],
+    [73, 48],
+    [27, 48]
+  ]);
+  fillPolygon([
+    [27, 76],
+    [73, 76],
+    [69, 90],
+    [31, 90]
+  ]);
+  ctx.fillStyle = '#1d2539';
+  ctx.fillRect(27, 48, 46, 28);
+  const gl = state.set.glow;
+  for (const light of state.lights) {
+    const v = intensity[light.i] || 0,
+      cc = (v > 0.02 && activeColors[light.i]) || light.c,
+      t = cc.reduce((a, q) => a + q.w, 0);
+    let x0 = light.x - light.w / 2;
+    const sg = cc.map(q => {
+      const sw = (light.w * q.w) / t,
+        o = {
+          x: x0,
+          sw,
+          c: hexToRgb(q.c)
+        };
+      x0 += sw;
+      return o;
+    });
+    if (v > 0.02) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of sg) {
+        const [r, g, b] = s.c,
+          mx = s.x + s.sw / 2,
+          Rr = Math.max(s.sw, light.h) * 2.4 * gl,
+          gd = ctx.createRadialGradient(mx, light.y, 0, mx, light.y, Rr);
+        gd.addColorStop(0, `rgba(${r},${g},${b},${Math.min(1, 0.8 * v * gl)})`);
+        gd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = gd;
+        ctx.fillRect(mx - Rr, light.y - Rr, 2 * Rr, 2 * Rr);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(
+      light.x - light.w / 2,
+      light.y - light.h / 2,
+      light.w,
+      light.h,
+      light.round ? Math.min(light.w, light.h) / 2 : 1
+    );
+    ctx.clip();
+    for (const s of sg) {
+      const [r, g, b] = s.c;
+      ctx.fillStyle = `rgba(${r},${g},${b},${0.2 + 0.8 * v})`;
+      ctx.fillRect(s.x, light.y - light.h / 2, s.sw + 0.05, light.h);
+    }
+    ctx.restore();
+    if (v > 0.5) {
+      ctx.fillStyle = `rgba(255,255,255,${(v - 0.5) * 1.2})`;
+      for (const s of sg) {
+        ctx.beginPath();
+        ctx.roundRect(s.x + s.sw / 6, light.y - light.h / 4, s.sw * 0.66, light.h / 2, 0.8);
+        ctx.fill();
+      }
+    }
+    if (currentTab == 'map') {
+      ctx.setLineDash([1, 1]);
+      ctx.lineWidth = selectedIds.has(light.i) ? 0.8 : 0.4;
+      ctx.strokeStyle = selectedIds.has(light.i) ? '#ffb020' : 'rgba(255,255,255,.3)';
+      ctx.strokeRect(
+        light.x - light.w / 2 - 1,
+        light.y - light.h / 2 - 1,
+        light.w + 2,
+        light.h + 2
+      );
+      ctx.setLineDash([]);
+    }
+    if (currentTab == 'map' || state.set.names) {
+      ctx.fillStyle = '#a3adc6';
+      ctx.font = '3.4px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(light.n, light.x, light.y + light.h / 2 + 4.5);
+    }
+  }
+}
+// Playback loop
+function animationFrame(now) {
+  const dt = Math.min(now - lastFrameTime, 100);
+  lastFrameTime = now;
+  if (siren) siren.osc.frequency.value = sirenFrequency(now / 1000);
+  const pattern = state.cur,
+    n = pattern.s.length;
+  if (playing && n) {
+    elapsed += dt * state.set.speed;
+    let ms;
+    while (elapsed >= (ms = Math.max(20, (pattern.t && pattern.t[stepIndex]) || pattern.ms))) {
+      elapsed -= ms;
+      stepIndex = (stepIndex + 1) % n;
+    }
+  }
+  if (stepIndex >= n) stepIndex = 0;
+  const on = new Map();
+  for (const e of n ? pattern.s[stepIndex] : []) {
+    const a = Array.isArray(e);
+    on.set(
+      a ? e[0] : e,
+      a && e.length > 1
+        ? e.slice(1).map(c => ({
+            c,
+            w: 1
+          }))
+        : null
+    );
+  }
+  for (const light of state.lights) {
+    let v = intensity[light.i] || 0;
+    const up = on.has(light.i),
+      d = up ? state.set.fin : state.set.fout,
+      k = d ? dt / d : 1;
+    if (up) activeColors[light.i] = on.get(light.i);
+    intensity[light.i] = up ? Math.min(1, v + k) : Math.max(0, v - k);
+  }
+  drawScene();
+  if (currentTab == 'edit' && highlightedStep !== stepIndex) {
+    const o = qs('.ch.now');
+    if (o) o.classList.remove('now');
+    const c = qs(`.ch[data-s="${stepIndex}"]`);
+    if (c) c.classList.add('now');
+    highlightedStep = stepIndex;
+  }
+  requestAnimationFrame(animationFrame);
+}
+switchTab('lib');
+requestAnimationFrame(animationFrame);
+</script></body></html>
