@@ -310,6 +310,8 @@ body.full header, body.full nav, body.full #panel {display: none}
 body.full #stage {flex: 1; height: auto; margin: 0}
 body.full canvas {border-radius: 0; border: 0}
 .ch.sel {outline: 2px solid var(--ac); outline-offset: -2px}
+/* In full screen the phone's clock and icons sit on top of the page, so keep the buttons below them. */
+body.full #fs, body.full #zr {top: calc(max(env(safe-area-inset-top, 0px), 36px) + 8px)}
 </style></head>
 <body>
 <header><h1>ELS <b>Pattern</b> Maker</h1><button class="b" id="un" title="Undo" aria-label="Undo" disabled>↶</button><button class="b" id="rd" title="Redo" aria-label="Redo" disabled>↷</button><button class="b" id="pp">Pause</button></header>
@@ -542,7 +544,7 @@ const stepCard = p => {
 <div class=r><button class=b data-a=tbase>Base time</button><button class=b data-a=sins>Insert copy</button><button class=b data-a=sdel>Delete</button><button class=b data-a=sleft aria-label="Move earlier">◀</button><button class=b data-a=sright aria-label="Move later">▶</button></div></div>`;
 };
 // Bump this whenever a new file is released, so you can tell copies apart.
-const APP_VERSION = '1.1.1 (2026-12-12)';
+const APP_VERSION = '1.1.2 (2026-12-12)';
 const NO_SNAPSHOT_ACTIONS = ['brush', 'sell', 'exp', 'imp', 'rset', 'mm', 'sall', 'sclr', 'step', 'copy', 'pastetoggle', 'pasteimport'];
 const updateUndoButton = () => {
   qs('#un').disabled = !undoStack.length;
