@@ -22,3 +22,10 @@ A free, offline app for designing emergency light patterns. Place lights on a to
 2. Open it in any browser. On Android, Chrome works best.
 
 Your saved patterns stay in your browser on your device.
+
+## Install on Android
+
+1. Open the **Releases** page and download `app-debug.apk`.
+2. Tap the file. Android will ask you to allow installs from your browser or Files app, so allow it.
+3. If Play Protect warns you, tap **Install anyway**. The warning appears because the app isn't from the Play Store.
+4. Open **ELS Pattern Maker**. It works fully offline.
