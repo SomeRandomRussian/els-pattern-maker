@@ -19,6 +19,16 @@ jobs:
           java-version: 21
       - name: Accept Android licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Use the permanent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "The KEYSTORE_BASE64 secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_BASE64" | base64 -di > ~/.android/debug.keystore
       - name: Create the Android project
         run: |
           mkdir www
@@ -28,6 +38,51 @@ jobs:
           echo '{"appId":"com.elspatternmaker.app","appName":"ELS Pattern Maker","webDir":"www","backgroundColor":"#0b0e14"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
+      - name: Make the app icon
+        run: |
+          npm i --no-audit --no-fund sharp
+          cat > make-icon.js <<'EOF'
+          // Draws the ELS Pattern Maker app icon and writes it into the Android project.
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const res = 'android/app/src/main/res';
+          const art = `
+          <defs>
+            <radialGradient id="r"><stop offset="0" stop-color="#ff2030" stop-opacity=".95"/><stop offset="1" stop-color="#ff2030" stop-opacity="0"/></radialGradient>
+            <radialGradient id="b"><stop offset="0" stop-color="#2060ff" stop-opacity=".95"/><stop offset="1" stop-color="#2060ff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g transform="translate(54 54) scale(.9) translate(-54 -54)">
+            <rect x="38" y="20" width="32" height="68" rx="11" fill="#1c2438" stroke="#38456a" stroke-width="1.2"/>
+            <path d="M42 34h24l3 11H39z" fill="#0a0e17"/>
+            <path d="M39 64h30l-3 10H42z" fill="#0a0e17"/>
+            <circle cx="47" cy="54" r="19" fill="url(#r)"/>
+            <circle cx="61" cy="54" r="19" fill="url(#b)"/>
+            <rect x="41" y="51" width="13" height="6" rx="2" fill="#ff4455"/>
+            <rect x="54" y="51" width="13" height="6" rx="2" fill="#4a85ff"/>
+            <rect x="43" y="52.2" width="9" height="2" rx="1" fill="#fff" opacity=".75"/>
+            <rect x="56" y="52.2" width="9" height="2" rx="1" fill="#fff" opacity=".75"/>
+          </g>`;
+          const BG = '#0b0e14';
+          const foreground = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">${art}</svg>`;
+          const legacy = round =>
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 12 84 84">${
+              round ? `<circle cx="54" cy="54" r="42" fill="${BG}"/>` : `<rect x="12" y="12" width="84" height="84" rx="18" fill="${BG}"/>`
+            }${art}</svg>`;
+          const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+          (async () => {
+            for (const [name, m] of Object.entries(densities)) {
+              const dir = `${res}/mipmap-${name}`;
+              await sharp(Buffer.from(foreground)).resize(Math.round(108 * m)).png().toFile(`${dir}/ic_launcher_foreground.png`);
+              await sharp(Buffer.from(legacy(false))).resize(Math.round(48 * m)).png().toFile(`${dir}/ic_launcher.png`);
+              await sharp(Buffer.from(legacy(true))).resize(Math.round(48 * m)).png().toFile(`${dir}/ic_launcher_round.png`);
+            }
+            fs.writeFileSync(`${res}/values/ic_launcher_background.xml`,
+              `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${BG}</color>\n</resources>\n`);
+            await sharp(Buffer.from(legacy(false))).resize(512).png().toFile('icon-preview.png');
+            console.log('icon written');
+          })();
+          EOF
+          node make-icon.js
       - name: Build the APK
         run: |
           cd android
